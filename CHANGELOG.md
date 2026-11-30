@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.17.5
+
+- **A reader can fold and unfold a diagram in the page, with `fold: true`.**
+  A click or Enter on a mindmap, org, sitemap, group, section or note toggle
+  draws that diagram again with the fold flipped. It is that reader's view
+  only; nothing is saved. Load `remark-dgmo/client-fold.js` beside the other
+  client entries.
+- **Folding is off by default**, and a site that leaves it off ships the same
+  client bytes as before. A folded diagram still shows its collapse bar, but
+  its toggles are not buttons. The README states what `fold: true` costs a
+  build.
+
 ## 0.17.4
 
 - **`highlight=` on a fence sets that block's story view.** It replaces the
