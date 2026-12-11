@@ -100,17 +100,17 @@
     "@mdx-js/mdx": "^3.1.0",
     "@types/estree": "^1.0.8",
     "@types/mdast": "^4.0.4",
-    "@types/node": "^22.10.0",
-    "@vitest/coverage-v8": "^4.1.6",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
     "depcheck": "^1.4.7",
     "eslint": "^10.4.0",
-    "jscpd": "^4.0.9",
+    "jscpd": "^5.4.3",
     "knip": "^6.14.1",
     "postcss": "^8.4.49",
     "prettier": "^3.8.3",
-    "tsup": "^8.5.1",
-    "typescript": "^6.0.2",
+    "tsup": "^9.0.0",
+    "typescript": "^7.0.2",
     "typescript-eslint": "^8.59.3",
-    "vitest": "^4.1.4"
+    "vitest": "^5.1.2"
   }
 }
