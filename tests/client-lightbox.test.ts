@@ -19,9 +19,8 @@ function flush(): Promise<void> {
 }
 
 function polyfillDialog(): void {
-  const proto = window.HTMLDialogElement?.prototype as
-    | (HTMLDialogElement & { __dgmoPolyfilled?: boolean })
-    | undefined;
+  type Dialog = HTMLDialogElement & { __dgmoPolyfilled?: boolean };
+  const proto = window.HTMLDialogElement?.prototype as Dialog | undefined;
   if (!proto || proto.__dgmoPolyfilled) return;
   proto.__dgmoPolyfilled = true;
   proto.showModal = function (this: HTMLDialogElement) {
