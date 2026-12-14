@@ -34,6 +34,11 @@ updates:
     ignore:
       - dependency-name: '@diagrammo/*'
       - dependency-name: '*-dgmo'
+      # TypeScript 7 ships no JavaScript compiler API, which tsup's declaration
+      # bundler (rollup-plugin-dts) loads (diagrammo/diagrammo#2761,
+      # diagrammo/diagrammo#3079).
+      - dependency-name: 'typescript'
+        versions: ['>=7.0.0']
     groups:
       npm-minor-patch:
         applies-to: version-updates
