@@ -328,7 +328,7 @@ shows up in your pull request as a source diff you can read.
 | we're unreachable, no cache      | **fails**                         | —                         |
 | unknown id, never cached         | **fails** (it can only be a typo) | —                         |
 | id gone, cache present           | succeeds, with a warning          | last known good           |
-| the author stopped showing it        | succeeds, with a warning          | a "no longer shown on the web" card |
+| the author stopped showing it    | succeeds, with a warning          | a "no longer shown on the web" card |
 
 A withdrawn diagram is also taken down **between** builds, by the client script
 — see [When an author stops showing a diagram](#when-an-author-stops-showing-a-diagram).
