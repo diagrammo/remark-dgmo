@@ -16,7 +16,7 @@
  */
 
 /** The whole of it. Do not add attribution here without reading 7.13 first. */
-export const TOMBSTONE_TEXT = 'This diagram is no longer shared.';
+export const TOMBSTONE_TEXT = 'This diagram is no longer shown on the web.';
 
 /**
  * Local, four-line attribute escape rather than an import from dgmo's block

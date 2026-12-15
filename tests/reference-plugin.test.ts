@@ -215,7 +215,7 @@ describe('when the reference cannot be resolved', () => {
       }),
     })(t);
 
-    expect(html(t)).toContain('no longer shared');
+    expect(html(t)).toContain('no longer shown on the web');
     expect(html(t)).toContain('dgmo--tombstone');
     // NOT the cached copy — our cache must not outlive the author's revocation.
     expect(html(t)).not.toContain('Restructuring');

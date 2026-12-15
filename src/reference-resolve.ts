@@ -365,7 +365,7 @@ export async function resolveReference(
     // Deliberately NOT falling back to the cache. See the module comment.
     return {
       kind: 'tombstone',
-      warning: `Live link ${ref.id} has been unshared by its author — showing a placeholder instead of the diagram. Remove the live link, or ask them to publish it again.`,
+      warning: `Live link ${ref.id} is no longer shown on the web — its author stopped showing it. Ask them to show it on the web again, or remove the live-link fence.`,
     };
   }
 
@@ -377,7 +377,7 @@ export async function resolveReference(
       };
     }
     throw new ReferenceBuildError(
-      `Live link ${ref.id} does not exist, or is not published. Check the id.`,
+      `Live link ${ref.id} does not exist, or is not shown on the web. Check the id.`,
       ref.id,
       location
     );

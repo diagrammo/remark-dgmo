@@ -276,7 +276,7 @@ copy button to an otherwise bare diagram.
 
 ## <img src="https://diagrammo.app/icons/live-link.svg" width="20" height="20" alt=""> Live links (on by default)
 
-A **live link** is a diagram somebody shows on the web from the [Diagrammo app](https://diagrammo.app). The app marks it with an amber globe <img src="https://diagrammo.app/icons/live-link.svg" width="14" height="14" alt="amber globe">. Put its link in a fence and your page draws the diagram as its author last saved it — each time your site builds.
+A **live link** is the address of a diagram you show on the web. It always draws your latest version. The [Diagrammo app](https://diagrammo.app) marks it with an amber globe <img src="https://diagrammo.app/icons/live-link.svg" width="14" height="14" alt="amber globe">. Put the link in a live-link fence and your page draws the diagram as its author last saved it — each time your site builds.
 
 **Get the link in the app** ([see where in the app](https://diagrammo.app/docs/live-links/#getting-the-link)) — either route copies it to your clipboard:
 
@@ -311,7 +311,7 @@ linking through to it, plus a hover-revealed _"Show this diagram here"_ link to
 the guide, and the build warns naming the file and line. Nothing is fetched. See
 the [live links guide](https://diagrammo.app/docs/live-links/).
 
-**Only published diagrams can be referenced.** A private diagram is not
+**Only diagrams shown on the web can be referenced.** A private diagram is not
 fetchable at all — there are no tokens, no signed links, and no origin
 allowlists to configure, which is also why every referenced byte is cacheable.
 
@@ -328,7 +328,7 @@ shows up in your pull request as a source diff you can read.
 | we're unreachable, no cache      | **fails**                         | —                         |
 | unknown id, never cached         | **fails** (it can only be a typo) | —                         |
 | id gone, cache present           | succeeds, with a warning          | last known good           |
-| the author unshared it           | succeeds, with a warning          | a "no longer shared" card |
+| the author stopped showing it        | succeeds, with a warning          | a "no longer shown on the web" card |
 
 A withdrawn diagram is also taken down **between** builds, by the client script
 — see [When an author stops showing a diagram](#when-an-author-stops-showing-a-diagram).
@@ -387,7 +387,7 @@ left exactly as it was.
 ### When an author stops showing a diagram
 
 One answer is not a refresh at all. If the author has **withdrawn** the diagram,
-the page replaces it with the same _"This diagram is no longer shared."_ card
+the page replaces it with the same _"This diagram is no longer shown on the web."_ card
 your build draws — without the renderer, and without waiting for your next
 build. A site that builds weekly would otherwise keep publishing withdrawn work
 for a week, and one that has stopped building would keep publishing it forever.
