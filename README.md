@@ -321,13 +321,13 @@ So that our availability is never your build's problem. A clean CI checkout
 renders from the committed copy if we are unreachable, and a diagram changing
 shows up in your pull request as a source diff you can read.
 
-| What happened                    | Your build                        | Your page                 |
-| -------------------------------- | --------------------------------- | ------------------------- |
-| all well                         | writes the cache                  | the current diagram       |
-| we're unreachable, cache present | succeeds, with a warning          | last known good           |
-| we're unreachable, no cache      | **fails**                         | —                         |
-| unknown id, never cached         | **fails** (it can only be a typo) | —                         |
-| id gone, cache present           | succeeds, with a warning          | last known good           |
+| What happened                    | Your build                        | Your page                           |
+| -------------------------------- | --------------------------------- | ----------------------------------- |
+| all well                         | writes the cache                  | the current diagram                 |
+| we're unreachable, cache present | succeeds, with a warning          | last known good                     |
+| we're unreachable, no cache      | **fails**                         | —                                   |
+| unknown id, never cached         | **fails** (it can only be a typo) | —                                   |
+| id gone, cache present           | succeeds, with a warning          | last known good                     |
 | the author stopped showing it    | succeeds, with a warning          | a "no longer shown on the web" card |
 
 A withdrawn diagram is also taken down **between** builds, by the client script

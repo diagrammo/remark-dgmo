@@ -223,7 +223,9 @@ describe('410 — withdrawn by its author', () => {
     const out = await resolveReference(REF, opts(fetchImpl, fs));
 
     expect(out.kind).toBe('tombstone');
-    expect(out.kind === 'tombstone' && out.warning).toContain('no longer shown on the web');
+    expect(out.kind === 'tombstone' && out.warning).toContain(
+      'no longer shown on the web'
+    );
   });
 
   it('does not fail the build — it is not the document author’s mistake', async () => {
