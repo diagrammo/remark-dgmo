@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.17.8
+
+- **A live link is "shown on the web", not "published" or "shared".** The
+  card that stands in for a diagram no longer shown, the link errors and the
+  README all use the app's words.
+
 ## 0.17.5
 
 - **A reader can fold and unfold a diagram in the page, with `fold: true`.**
