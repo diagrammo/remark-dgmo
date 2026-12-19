@@ -32,7 +32,7 @@
  * Hosts INLINE the client entries into one script scope (Astro's
  * `injectScript`), so a top-level declaration here could collide with one in
  * `client.js`. The whole file is wrapped and declares nothing at the top level.
- * The fold logic finds a toggle by dgmo's four attributes only, so it knows no
+ * The fold logic finds a toggle by dgmo's five attributes only, so it knows no
  * chart type: dgmo's `foldAtLine` flips the `collapsed` marker on the toggle's
  * line and the block is drawn again with the options it was baked with.
  */
@@ -53,6 +53,10 @@
     'data-group-toggle',
     'data-section-toggle',
     'data-note-toggle',
+    // A sequence `if` / `loop` / `parallel` block, or one `else` branch's
+    // label (#3053). The `if` arm's own strip carries no data-line-number,
+    // so it is found but never folds here.
+    'data-block-toggle',
   ] as const;
   const TOGGLE_SELECTOR = TOGGLE_ATTRS.map((a) => `[${a}]`).join(', ');
   const BLOCK_SELECTOR = '[data-dgmo-fold-opts], [data-dgmo-ref-opts]';

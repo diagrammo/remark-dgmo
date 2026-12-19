@@ -155,6 +155,67 @@ describe('fold in the page', () => {
     expect(shipIn('dgmo-light').getAttribute('aria-expanded')).toBe('true');
   });
 
+  it('a sequence block folds from its top label and unfolds again (#3053)', async () => {
+    // Line 6 is the `if` block, line 9 the `loop` inside its `else`.
+    const SEQUENCE = `sequence Checkout
+
+User -order-> API
+API -reserve-> DB
+
+if stock ok
+  DB -reserved-> API
+else
+  loop retry
+    API -reserve-> DB
+  API -sorry-> User`;
+    const at = (wrapper: string, line: number): SVGElement =>
+      block().querySelector(
+        `.${wrapper} [data-block-toggle][data-line-number="${String(line)}"]`
+      ) as SVGElement;
+    const { html } = await renderDgmoBlock(SEQUENCE, null, {});
+    document.body.innerHTML = html;
+    bindDgmo();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(at('dgmo-light', 6).getAttribute('aria-expanded')).toBe('true');
+    expect(at('dgmo-light', 6).getAttribute('tabindex')).toBe('0');
+
+    let done = folded();
+    at('dgmo-light', 6).dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true })
+    );
+    await done;
+    expect(block().dataset['dgmoFoldSource']!.split('\n')[5]).toBe(
+      'if stock ok collapsed'
+    );
+    expect(at('dgmo-light', 6).getAttribute('aria-expanded')).toBe('false');
+    expect(at('dgmo-dark', 6).getAttribute('aria-expanded')).toBe('false');
+
+    done = folded();
+    at('dgmo-light', 6).dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true })
+    );
+    await done;
+    expect(block().dataset['dgmoFoldSource']).toBe(SEQUENCE);
+    expect(at('dgmo-light', 6).getAttribute('aria-expanded')).toBe('true');
+
+    // A nested block folds by keyboard, and focus stays on its label.
+    const loop = at('dgmo-light', 9);
+    loop.focus();
+    done = folded();
+    loop.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      })
+    );
+    await done;
+    expect(block().dataset['dgmoFoldSource']!.split('\n')[8]).toBe(
+      '  loop retry collapsed'
+    );
+    expect(document.activeElement).toBe(at('dgmo-light', 9));
+  });
+
   it('a block redrawn by a reference refresh folds from its copy button, not the stale source', async () => {
     await mount('showcase');
     const el = block();

@@ -158,8 +158,11 @@ export async function renderDgmoBlock(
   });
 }
 
-/** Any of the four fold toggles dgmo emits (#1741). */
-const FOLD_TOGGLE = /\sdata-(?:node|group|section|note)-toggle[\s=>]/;
+/**
+ * Any of the five fold toggles dgmo emits (#1741): `block` is a sequence
+ * `if` / `loop` / `parallel` block or one `else` branch's label (#3053).
+ */
+const FOLD_TOGGLE = /\sdata-(?:node|group|section|note|block)-toggle[\s=>]/;
 
 function locationSuffix(location: BlockLocation | undefined): string {
   if (!location) return '';
