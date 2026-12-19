@@ -24,6 +24,12 @@ export interface BlockOptions {
   title?: string;
   /** `highlight="EMEA"` — story view for this block only (#2042). */
   highlight?: string;
+  /**
+   * `id=checkout` — prose deep links (#2968): every numbered message of a
+   * sequence diagram with `autonumber` gets the HTML anchor `checkout-<n>`, so a
+   * page link `#checkout-9` scrolls to message 9.
+   */
+  id?: string;
 }
 
 const BARE_FLAGS: Record<string, Partial<BlockOptions>> = {
@@ -80,6 +86,9 @@ export function parseFenceMeta(meta: string | null | undefined): BlockOptions {
       case 'highlight':
         if (val) out.highlight = val;
         break;
+      case 'id':
+        if (val) out.id = val;
+        break;
       case 'theme':
         if (VALID_THEMES.has(val as Theme)) out.theme = val as Theme;
         break;
@@ -114,6 +123,16 @@ export function parseFenceMeta(meta: string | null | undefined): BlockOptions {
     }
   }
   return out;
+}
+
+/**
+ * The meta string with its `id=` token removed — the second fence on a page
+ * that repeats an id gets no anchors (#2968), and every other token stays.
+ */
+export function stripFenceId(meta: string): string {
+  return tokenize(meta)
+    .filter((tok) => !tok.startsWith('id='))
+    .join(' ');
 }
 
 function parseBool(s: string): boolean {

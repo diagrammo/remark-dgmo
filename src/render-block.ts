@@ -81,6 +81,9 @@ export async function renderDgmoBlock(
     ...(paletteOverride !== undefined && { paletteOverride }),
     // A fence `highlight=` replaces the diagram's own line (#2042).
     ...(block.highlight !== undefined && { highlight: block.highlight }),
+    // A fence `id=` anchors each numbered sequence message as `<id>-<n>`
+    // (#2968). Baked, so a fold's re-render in the page keeps the anchors.
+    ...(block.id !== undefined && { anchorId: block.id }),
     colorMode: opts.colorMode,
     background: opts.background,
     showSource: opts.showSource,

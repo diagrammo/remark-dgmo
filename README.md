@@ -257,22 +257,51 @@ A -> B
 ```
 ````
 
-| Token                                                   | Effect                                                                                                         |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `diagram` / `showcase`                                  | Set `mode` for this block                                                                                      |
-| `palette=<name>`                                        | Override palette, beats the file's                                                                             |
-| `highlight="<names>"` / `highlight=none`                | Story view for this block; replaces the file's `highlight` line, `none` clears it (needs dgmo with story view) |
-| `theme=light` / `theme=dark` / `theme=transparent`      | Override theme (single-render only)                                                                            |
-| `colorMode=auto` / `colorMode=light` / `colorMode=dark` | Override color-mode strategy                                                                                   |
-| `title="…"`                                             | Add a caption (`<figcaption>`)                                                                                 |
-| `source` / `noSource`                                   | Force source view + toggle on/off                                                                              |
-| `copy` / `noCopy`                                       | Force copy button on/off                                                                                       |
-| `expand` / `noExpand`                                   | Force expand (full-screen) on/off                                                                              |
-| `openInEditor` / `noOpenInEditor`                       | Force editor link on/off                                                                                       |
+| Token                                                   | Effect                                                                                                              |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `diagram` / `showcase`                                  | Set `mode` for this block                                                                                           |
+| `palette=<name>`                                        | Override palette, beats the file's                                                                                  |
+| `highlight="<names>"` / `highlight=none`                | Story view for this block; replaces the file's `highlight` line, `none` clears it (needs dgmo with story view)      |
+| `id=<name>`                                             | Anchor each numbered message of a sequence diagram as `#<name>-<n>` — see [Links to a message](#links-to-a-message) |
+| `theme=light` / `theme=dark` / `theme=transparent`      | Override theme (single-render only)                                                                                 |
+| `colorMode=auto` / `colorMode=light` / `colorMode=dark` | Override color-mode strategy                                                                                        |
+| `title="…"`                                             | Add a caption (`<figcaption>`)                                                                                      |
+| `source` / `noSource`                                   | Force source view + toggle on/off                                                                                   |
+| `copy` / `noCopy`                                       | Force copy button on/off                                                                                            |
+| `expand` / `noExpand`                                   | Force expand (full-screen) on/off                                                                                   |
+| `openInEditor` / `noOpenInEditor`                       | Force editor link on/off                                                                                            |
 
 Each toolbar button is independent — e.g. ` ```dgmo showcase noSource noExpand `
 keeps just the copy + open-in-editor buttons, and ` ```dgmo copy ` adds only a
 copy button to an otherwise bare diagram.
+
+### Links to a message
+
+Give a sequence diagram with `autonumber` a fence `id=`, and every numbered
+message gets an anchor named for the fence and the number `autonumber` draws.
+Prose links to it like to any heading, and a click scrolls with no script:
+
+````markdown
+```dgmo id=checkout
+sequence Checkout
+autonumber
+Orders -charge-> Payments
+Payments -score-> Fraud
+```
+
+Payments then asks Fraud for a score ([step 2](#checkout-2)).
+````
+
+- Each fence on a page needs its own id. To show one diagram twice, give the
+  second fence another id (`id=checkout-exec`); the numbers stay the same.
+- A message hidden by a fold keeps its number and has no anchor while it is
+  folded.
+- The build warns, with the file and line, when a page repeats an id (the
+  second fence gets no anchors), links to a number the diagram does not have
+  (`#checkout-31: Checkout has 18 messages`), or links into a diagram with no
+  `autonumber`. A range `#checkout-9-12` is checked at both ends.
+- An exported picture is unchanged: the anchors sit outside the SVG.
+- Needs `@diagrammo/dgmo` 0.106.0 or later.
 
 ## <img src="https://diagrammo.app/icons/live-link.svg" width="20" height="20" alt=""> Live links (on by default)
 

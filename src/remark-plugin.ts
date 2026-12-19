@@ -10,8 +10,11 @@ import {
   locatedError,
   renderClassifiedFence,
   type ClassifiedFence,
+  warn,
 } from './render-fence.js';
 import { htmlToMdxJsxNode } from './mdx-node.js';
+import { parseFenceMeta, stripFenceId } from './fence-meta.js';
+import { checkDeepLinks } from './deep-links.js';
 
 export type RemarkDgmoOptions = DgmoOptions;
 
@@ -62,6 +65,26 @@ export default function remarkDgmo(options: RemarkDgmoOptions = {}) {
     });
     if (targets.length === 0) return;
 
+    // A fence `id=` names the page's anchors for its messages (#2968), so it
+    // must be unique on the page: the first fence keeps it, a later one warns
+    // and is drawn with no anchors.
+    const owners = new Map<string, Target>();
+    for (const t of targets) {
+      const id = parseFenceMeta(t.payload.meta).id;
+      if (id === undefined) continue;
+      const first = owners.get(id);
+      if (!first) {
+        owners.set(id, t);
+        continue;
+      }
+      const at = first.payload.location.line;
+      warn(
+        `fence id "${id}" is already used${at === undefined ? '' : ` at line ${String(at)}`}; this fence gets no message anchors`,
+        t.payload.location
+      );
+      t.payload.meta = stripFenceId(t.payload.meta ?? '');
+    }
+
     // Resolved first, as a batch: one fetch per distinct id no matter how many
     // blocks name it, with a concurrency cap, because a rate-limited endpoint
     // cannot tell a forty-page docs build from abuse.
@@ -97,6 +120,26 @@ export default function remarkDgmo(options: RemarkDgmoOptions = {}) {
         );
       })
     );
+
+    // Page links into an anchored fence that will not land (#2968). The source
+    // is what the block was drawn from: a live link's is the fetched one.
+    const anchored = new Map<string, string | undefined>();
+    for (const [id, t] of owners) {
+      const { reference, unresolvedLiveLink, source } = t.payload;
+      if (unresolvedLiveLink) {
+        anchored.set(id, undefined);
+      } else if (reference) {
+        const outcome = resolved.get(reference.id);
+        const drawn =
+          outcome !== undefined &&
+          !(outcome instanceof ReferenceBuildError) &&
+          outcome.kind === 'source';
+        anchored.set(id, drawn ? outcome.source : undefined);
+      } else {
+        anchored.set(id, source);
+      }
+    }
+    await checkDeepLinks(tree, anchored, file?.path);
 
     // Replace in reverse index order per parent so earlier replacements don't
     // shift indices of later targets in the same parent. (Visit walks in tree

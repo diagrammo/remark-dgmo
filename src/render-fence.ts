@@ -176,7 +176,7 @@ export async function renderDgmoFence(
   return renderClassifiedFence(fence, outcome, options);
 }
 
-function warn(message: string, location: BlockLocation): void {
+export function warn(message: string, location: BlockLocation): void {
   console.warn(`[remark-dgmo] ${message}${locationSuffix(location)}`);
 }
 
