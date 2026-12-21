@@ -146,6 +146,9 @@
       const from = Number(m[1]);
       const to = m[2] === undefined ? from : Number(m[2]);
       if (from < 1 || to < from) continue;
+      // A step the diagram does not have (past its last message) is a dead
+      // link: no badge, no light, and a click left to the browser.
+      if (!hasStep(block, stem, from) || !hasStep(block, stem, to)) continue;
       best = { block, stem, from, to };
     }
     return best;
@@ -223,6 +226,13 @@
       next = last + 1;
     }
     return bands[0]!.band;
+  };
+
+  /** The block draws step `n`, or one of its folded bands hides it. */
+  const hasStep = (block: HTMLElement, stem: string, n: number): boolean => {
+    const anchor = doc.getElementById(`${stem}-${String(n)}`);
+    if (anchor && block.contains(anchor)) return true;
+    return bandFor(block, n) !== null;
   };
 
   /** The same toggle in every theme wrapper of the block. */

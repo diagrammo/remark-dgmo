@@ -39,6 +39,8 @@ both in <a id="lr" href="#checkout-1-2">steps 1 to 2</a>,
 pay in <a id="l3" href="#checkout-3">step 3</a>,
 retry in <a id="l5" href="#checkout-5">step 5</a>,
 elsewhere <a id="lx" href="#other-1">a heading</a>,
+past the end <a id="l99" href="#checkout-99">step 99</a>,
+a range past the end <a id="lr99" href="#checkout-2-99">steps 2 to 99</a>,
 and <a id="out" href="#top">top</a>.</p>`;
 
 const scrolled: Element[] = [];
@@ -112,6 +114,24 @@ describe('prose deep links client', () => {
     expect(link('l2').style.getPropertyValue('--dgmo-step-colour')).not.toBe(
       ''
     );
+  });
+
+  it('a link to a step the diagram does not have is left alone', async () => {
+    const b = await mount();
+    for (const id of ['l99', 'lr99']) {
+      expect(link(id).hasAttribute('data-dgmo-step-link')).toBe(false);
+      expect(link(id).querySelector('.dgmo-step-badge')).toBeNull();
+      fire(link(id), 'mouseover');
+      expect(b.hasAttribute('data-dgmo-step-lit')).toBe(false);
+      const click = new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+      });
+      link(id).dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(false);
+      await settle();
+      expect(b.querySelector('.dgmo-step-chip')).toBeNull();
+    }
   });
 
   it('hover lights the message and dims the rest; leaving undoes it', async () => {
