@@ -11,6 +11,10 @@ export default defineConfig({
     // Opt-in fold in the page (#1741), its own entry for the same reason: a
     // site without folding must not ship the renderer's lazy chunks.
     'client-fold': 'src/client-fold.ts',
+    // Opt-in prose deep links (#3220): the hover light, badge and Back to
+    // text chip for `#<id>-<n>` links. Import-free, its own entry so a site
+    // that does not link into diagrams ships none of it.
+    'client-deep-links': 'src/client-deep-links.ts',
     'client-css': 'src/client-css.ts',
   },
   format: ['esm'],

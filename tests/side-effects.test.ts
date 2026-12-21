@@ -34,6 +34,10 @@ describe('package.json sideEffects', () => {
     expect(pkg.sideEffects).toContain('./dist/client-fold.js');
   });
 
+  it('names client-deep-links.js, the opt-in prose deep-links entry (#3220)', () => {
+    expect(pkg.sideEffects).toContain('./dist/client-deep-links.js');
+  });
+
   it('is not the blanket `false` that deleted the opt-in', () => {
     expect(pkg.sideEffects).not.toBe(false);
   });

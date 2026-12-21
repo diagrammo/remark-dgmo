@@ -41,11 +41,13 @@ So the default is **notify, not re-render**: a moved diagram gets a link to the 
 
 🔴 **Fold in the page (#1741) is opt-in the same way, owner decision 2026-11-07.** `client-fold.ts` is a third client entry, wrapped and import-free like `client-render.ts`, and the only module that names the renderer for folding. `client.ts` and its graph name neither it nor `@diagrammo/dgmo/block`; `tests/client-fold-lazy.test.ts` walks that graph and fails if one appears. Measured on `astro-dgmo`'s fixture 2026-11-07 with fold code inside `client.js`: eager page JS 12,404 → 14,405 gzipped bytes, emitted JS chunks 3 → 197. The build side follows the `fold` option (default `false`): only with `fold: true` does `render-block.ts` render a foldable block twice, carrying `data-dgmo-fold-opts` and, when no copy button holds the source, `data-dgmo-fold-source`. With `fold` off every block passes `interactiveFolds: false`, so dgmo draws the collapse bar but no toggle cue, `role="button"` or `aria-expanded` — a page that cannot fold must not look clickable. `sideEffects` names `./dist/client-fold.js` for the reason given above.
 
+**Prose deep links in the page (#3220) are a fourth opt-in entry, `client-deep-links.ts`**, wrapped and import-free the same way. It reads only what dgmo draws — the `.dgmo-anchors` layer and each message's `data-msg-index` — and names no renderer: a folded message is opened by clicking its fold toggle, which `client-fold.js` answers when the page loads it. Its CSS is injected as one `<style id="dgmo-deep-links-css">` scoped to attributes it writes, because `styles/client.css` is dgmo's `BLOCK_CSS` byte for byte. `sideEffects` names `./dist/client-deep-links.js`.
+
 Referenced diagrams need `connect-src https://api.diagrammo.app` in a host's CSP; without it the baked diagram still renders and simply never refreshes.
 
 ## Build shape
 
-`tsup`, ESM only, six entries (`index`, `remark-plugin`, `client`, `client-render`, `client-fold`, `client-css`). `splitting: false` is load-bearing for the same inlining reason — an inlined module cannot resolve a relative `./chunk-*.js` sibling. `@diagrammo/dgmo` is `external`, so it resolves from the consumer's own install and never gets bundled twice. `postbuild` asserts `dist/client.css`, `dist/client.js` and `dist/theme-nord.css` exist, since two of the three arrive by `cp`, not from tsup.
+`tsup`, ESM only, seven entries (`index`, `remark-plugin`, `client`, `client-render`, `client-fold`, `client-deep-links`, `client-css`). `splitting: false` is load-bearing for the same inlining reason — an inlined module cannot resolve a relative `./chunk-*.js` sibling. `@diagrammo/dgmo` is `external`, so it resolves from the consumer's own install and never gets bundled twice. `postbuild` asserts `dist/client.css`, `dist/client.js` and `dist/theme-nord.css` exist, since two of the three arrive by `cp`, not from tsup.
 
 ## Publishing
 

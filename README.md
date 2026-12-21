@@ -303,6 +303,37 @@ Payments then asks Fraud for a score ([step 2](#checkout-2)).
 - An exported picture is unchanged: the anchors sit outside the SVG.
 - Needs `@diagrammo/dgmo` 0.106.0 or later.
 
+#### Lighting the message from the link (opt-in client)
+
+The anchors work with no script. Load the deep-links client next to the base
+one, as you load `client-fold.js`, and a link into a diagram does more:
+
+```js
+import 'remark-dgmo/client.js';
+import 'remark-dgmo/client-deep-links.js'; // opt in
+```
+
+- The link gets a small badge with its step number (`9`, or `9–12` for a
+  range), in the diagram's message colour.
+- Hover or focus on the link lights that message and dims the others, and the
+  badge fills. Leaving the link undoes it. A range lights every message in it.
+- A click scrolls the message to the middle of the screen and keeps it lit. A
+  chip on the diagram reads "Step 9 · Back to text". Back to text, or the
+  browser's Back button, returns to the link. A click elsewhere, or Escape,
+  removes the light.
+- When the diagram is scrolled out of view, hover shows an arrow (↑ or ↓) on
+  the link and a tooltip saying where the diagram is. The click takes you there.
+- When the message is folded, hover lights the folded section or block that
+  holds it and adds "has step 9" to it. With `fold: true` and
+  `client-fold.js` loaded, a click unfolds it and then lights the message;
+  without them, the click scrolls to the folded band.
+- Hovering a numbered message in the diagram shows its link,
+  "Link: #checkout-9", for an author to copy.
+- An exported picture is unchanged: the light and the hover text exist only in
+  the page.
+
+The script imports nothing and is inert on a page with no `id=` fence.
+
 ## <img src="https://diagrammo.app/icons/live-link.svg" width="20" height="20" alt=""> Live links (on by default)
 
 A **live link** is the address of a diagram you show on the web. It always draws your latest version. The [Diagrammo app](https://diagrammo.app) marks it with an amber globe <img src="https://diagrammo.app/icons/live-link.svg" width="14" height="14" alt="amber globe">. Put the link in a live-link fence and your page draws the diagram as its author last saved it — each time your site builds.

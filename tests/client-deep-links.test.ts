@@ -1,0 +1,268 @@
+// @vitest-environment jsdom
+// Prose deep links in the page (diagrammo/diagrammo#3220, slice 3 of #2968):
+// the opt-in client script that badges a `#<id>-<n>` link, lights its message
+// on hover and focus, scrolls and pins it on click with a Back to text chip,
+// points at a diagram scrolled out of view, and lights the folded band that
+// hides a message. Driven on the remark adapter's real build output; the fold
+// case also loads the real fold client, which redraws with dgmo's renderer.
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.hoisted(() => {
+  // Both entries check for a browser when they are evaluated.
+  globalThis.requestAnimationFrame = (cb: FrameRequestCallback) => {
+    cb(0);
+    return 0;
+  };
+});
+
+import '../src/client-fold.js';
+import '../src/client-deep-links.js';
+import { renderDgmoBlock } from '../src/render-block.js';
+
+// Steps 3–4 sit in a folded section, step 5 in a folded block; 1, 2 and 6
+// are drawn.
+const CHECKOUT = `sequence Checkout
+autonumber on
+User -browse-> Shop
+Shop -price-> Pricing
+== Payment == collapsed
+Shop -charge-> Bank
+Bank -ok-> Shop
+== Finish ==
+if fails collapsed
+  Shop -retry-> Bank
+Shop -receipt-> User`;
+
+const PROSE = `
+<p>Browse in <a id="l2" href="#checkout-2">step 2</a>,
+both in <a id="lr" href="#checkout-1-2">steps 1 to 2</a>,
+pay in <a id="l3" href="#checkout-3">step 3</a>,
+retry in <a id="l5" href="#checkout-5">step 5</a>,
+elsewhere <a id="lx" href="#other-1">a heading</a>,
+and <a id="out" href="#top">top</a>.</p>`;
+
+const scrolled: Element[] = [];
+
+async function mount(fold = false): Promise<HTMLElement> {
+  const { html } = await renderDgmoBlock(CHECKOUT, 'id=checkout', { fold });
+  document.body.innerHTML = `${html}${PROSE}`;
+  await settle();
+  return block();
+}
+
+/** The MutationObserver's scan, and any click's async work. */
+const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+
+function block(): HTMLElement {
+  return document.querySelector('.dgmo-anchors')!.parentElement!;
+}
+const link = (id: string): HTMLElement => document.getElementById(id)!;
+
+function litIndexes(): string[] {
+  return [
+    ...new Set(
+      [...block().querySelectorAll('[data-dgmo-lit]')].map((el) =>
+        el.getAttribute('data-msg-index')!
+      )
+    ),
+  ].sort();
+}
+
+const fire = (el: Element, type: string, init: MouseEventInit = {}) =>
+  el.dispatchEvent(
+    new MouseEvent(type, { bubbles: true, cancelable: true, ...init })
+  );
+
+function placeBlock(rect: Partial<DOMRect>): void {
+  block().getBoundingClientRect = () =>
+    ({
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+      width: 600,
+      height: 300,
+      ...rect,
+    }) as DOMRect;
+}
+
+describe('prose deep links client', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    scrolled.length = 0;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    Object.defineProperty(window, 'innerHeight', {
+      value: 800,
+      configurable: true,
+    });
+  });
+
+  it('badges a link with its step number, and leaves other links alone', async () => {
+    await mount();
+    expect(link('l2').querySelector('.dgmo-step-badge')?.textContent).toBe('2');
+    expect(link('lr').querySelector('.dgmo-step-badge')?.textContent).toBe(
+      '1–2'
+    );
+    expect(link('l2').textContent).toBe('2step 2');
+    expect(link('lx').hasAttribute('data-dgmo-step-link')).toBe(false);
+    expect(link('out').querySelector('.dgmo-step-badge')).toBeNull();
+    // The badge takes the diagram's own message colour.
+    expect(link('l2').style.getPropertyValue('--dgmo-step-colour')).not.toBe(
+      ''
+    );
+  });
+
+  it('hover lights the message and dims the rest; leaving undoes it', async () => {
+    const b = await mount();
+    fire(link('l2'), 'mouseover');
+    expect(b.hasAttribute('data-dgmo-step-lit')).toBe(true);
+    expect(litIndexes()).toEqual(['1']);
+    expect(link('l2').hasAttribute('data-dgmo-step-hot')).toBe(true);
+    fire(link('l2'), 'mouseout', { relatedTarget: document.body });
+    expect(b.hasAttribute('data-dgmo-step-lit')).toBe(false);
+    expect(litIndexes()).toEqual([]);
+    expect(link('l2').hasAttribute('data-dgmo-step-hot')).toBe(false);
+  });
+
+  it('focus lights the message like hover, and blur undoes it', async () => {
+    await mount();
+    link('l2').focus();
+    expect(litIndexes()).toEqual(['1']);
+    link('l2').blur();
+    expect(litIndexes()).toEqual([]);
+  });
+
+  it('a range lights every message in it', async () => {
+    await mount();
+    fire(link('lr'), 'mouseover');
+    expect(litIndexes()).toEqual(['0', '1']);
+  });
+
+  it('click scrolls to the message, keeps it lit and shows the chip', async () => {
+    const b = await mount();
+    const followed = fire(link('l2'), 'click');
+    await settle();
+    expect(followed).toBe(false); // the script scrolls, not the browser
+    expect(scrolled.at(-1)?.id).toBe('checkout-2');
+    expect(location.hash).toBe('#checkout-2');
+    const chip = b.querySelector('.dgmo-step-chip');
+    expect(chip?.textContent).toBe('Step 2·Back to text');
+    // Leaving the link keeps the light; it was pinned by the click.
+    fire(link('l2'), 'mouseout', { relatedTarget: document.body });
+    expect(litIndexes()).toEqual(['1']);
+  });
+
+  it('Escape removes the light and the chip', async () => {
+    const b = await mount();
+    fire(link('l2'), 'click');
+    await settle();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(litIndexes()).toEqual([]);
+    expect(b.querySelector('.dgmo-step-chip')).toBeNull();
+  });
+
+  it('a click elsewhere removes the light', async () => {
+    await mount();
+    fire(link('l2'), 'click');
+    await settle();
+    fire(document.body, 'click');
+    expect(litIndexes()).toEqual([]);
+    expect(document.querySelector('.dgmo-step-chip')).toBeNull();
+  });
+
+  it('Back to text scrolls to the clicked link and removes the light', async () => {
+    const b = await mount();
+    fire(link('l2'), 'click');
+    await settle();
+    fire(b.querySelector('.dgmo-step-chip button')!, 'click');
+    expect(scrolled.at(-1)).toBe(link('l2'));
+    expect(document.activeElement).toBe(link('l2'));
+    expect(litIndexes()).toEqual([]);
+    expect(b.querySelector('.dgmo-step-chip')).toBeNull();
+  });
+
+  it("the browser's Back button does the same", async () => {
+    await mount();
+    fire(link('lr'), 'click');
+    await settle();
+    expect(document.querySelector('.dgmo-step-chip')?.textContent).toContain(
+      'Steps 1–2'
+    );
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(scrolled.at(-1)).toBe(link('lr'));
+    expect(litIndexes()).toEqual([]);
+  });
+
+  it('a diagram above the screen gives the link an up arrow and a tooltip, and no light', async () => {
+    await mount();
+    placeBlock({ top: -900, bottom: -600 });
+    fire(link('l2'), 'mouseover');
+    expect(link('l2').querySelector('.dgmo-step-arrow')?.textContent).toBe('↑');
+    expect(link('l2').title).toBe(
+      'The diagram is above. Click to go to step 2.'
+    );
+    expect(litIndexes()).toEqual([]);
+    fire(link('l2'), 'mouseout', { relatedTarget: document.body });
+    expect(link('l2').querySelector('.dgmo-step-arrow')).toBeNull();
+    expect(link('l2').hasAttribute('title')).toBe(false);
+  });
+
+  it('a diagram below the screen gives a down arrow', async () => {
+    await mount();
+    placeBlock({ top: 1200, bottom: 1500 });
+    fire(link('l2'), 'mouseover');
+    expect(link('l2').querySelector('.dgmo-step-arrow')?.textContent).toBe('↓');
+    expect(link('l2').title).toBe(
+      'The diagram is below. Click to go to step 2.'
+    );
+  });
+
+  it('a folded message: hover lights the band that holds it and says "has step N"', async () => {
+    const b = await mount();
+    fire(link('l3'), 'mouseover');
+    const lit = [...b.querySelectorAll('[data-dgmo-band-lit]')];
+    expect(lit.length).toBeGreaterThan(0);
+    expect(lit.every((el) => el.hasAttribute('data-section-toggle'))).toBe(
+      true
+    );
+    expect(lit[0]!.textContent).toContain('Payment (2 messages) · has step 3');
+    fire(link('l3'), 'mouseout', { relatedTarget: document.body });
+    expect(b.querySelector('[data-dgmo-band-lit]')).toBeNull();
+    expect(b.textContent).not.toContain('has step');
+  });
+
+  it('the band is the one that holds the step, counting what each band hides', async () => {
+    const b = await mount();
+    fire(link('l5'), 'mouseover');
+    const lit = [...b.querySelectorAll('[data-dgmo-band-lit]')];
+    expect(lit.length).toBeGreaterThan(0);
+    expect(lit.every((el) => el.hasAttribute('data-block-toggle'))).toBe(true);
+    expect(lit[0]!.textContent).toContain('has step 5');
+  });
+
+  it('a click on a folded message unfolds what hides it, then lights it', async () => {
+    const b = await mount(true);
+    expect(document.getElementById('checkout-3')).toBeNull();
+    fire(link('l3'), 'click');
+    await vi.waitFor(() => {
+      expect(b.querySelector('.dgmo-step-chip')).not.toBeNull();
+    });
+    expect(document.getElementById('checkout-3')).not.toBeNull();
+    expect(litIndexes()).toEqual(['2']);
+    expect(scrolled.at(-1)?.id).toBe('checkout-3');
+  });
+
+  it('a numbered message in the diagram names its link on hover', async () => {
+    const b = await mount();
+    const titles = [
+      ...b.querySelectorAll('.dgmo-light .message-hit-area > title'),
+    ].map((t) => t.textContent);
+    expect(titles).toEqual([
+      'Link: #checkout-1',
+      'Link: #checkout-2',
+      'Link: #checkout-6',
+    ]);
+  });
+});
