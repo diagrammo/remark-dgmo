@@ -172,6 +172,42 @@
     return label?.getAttribute('fill') ?? undefined;
   };
 
+  /** 0–1 relative luminance of a `#rgb`/`#rrggbb`/`rgb()` colour, or NaN. */
+  const luminance = (colour: string): number => {
+    const c = colour.trim();
+    let rgb: number[] | undefined;
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c);
+    if (hex) {
+      const h = hex[1]!;
+      const full = h.length === 3 ? [...h].map((d) => d + d).join('') : h;
+      rgb = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+    } else {
+      const fn = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(c);
+      if (fn) rgb = [fn[1], fn[2], fn[3]].map(Number);
+    }
+    if (!rgb) return Number.NaN;
+    const [r, g, b] = rgb.map((v) => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    }) as [number, number, number];
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  /**
+   * The block's message colour on a link or chip, and a readable number on
+   * it when the badge fills: the colour is the diagram's text colour, near
+   * white in a dark theme. Read again on every use, so a light/dark switch
+   * after the page loaded is followed.
+   */
+  const paint = (el: HTMLElement, block: HTMLElement): void => {
+    const colour = colourOf(block);
+    if (!colour) return;
+    el.style.setProperty('--dgmo-step-colour', colour);
+    const l = luminance(colour);
+    if (Number.isNaN(l)) el.style.removeProperty('--dgmo-step-on');
+    else el.style.setProperty('--dgmo-step-on', l > 0.4 ? '#000' : '#fff');
+  };
+
   const yOf = (el: Element): number => {
     const own = Number(el.getAttribute('y'));
     if (el.hasAttribute('y') && Number.isFinite(own)) return own;
@@ -248,6 +284,14 @@
   let hovered: { link: HTMLElement; target: Target } | null = null;
   let pinned: { link: HTMLElement; target: Target } | null = null;
   let returning: HTMLElement | null = null;
+  /**
+   * Bumped by every reader action that starts or ends a pin (a link click,
+   * Escape, a click elsewhere, Back). A `go()` waiting on an unfold checks it
+   * when it resumes, so a slow redraw never overrides a later action.
+   */
+  let epoch = 0;
+  /** True while `unfold` clicks a fold toggle, so that click is not the reader's. */
+  let ourClick = false;
 
   const clearBlock = (block: HTMLElement): void => {
     delete block.dataset['dgmoStepLit'];
@@ -337,6 +381,7 @@
     if (hovered?.link === link) return;
     unhover();
     hovered = { link, target };
+    paint(link, target.block);
     link.dataset['dgmoStepHot'] = '';
     const where = offScreen(target.block);
     if (where) {
@@ -368,6 +413,7 @@
   };
 
   const backToText = (): void => {
+    epoch++;
     const link = pinned?.link;
     unpin();
     if (!link) return;
@@ -387,8 +433,7 @@
     const chip = doc.createElement('div');
     chip.className = 'dgmo-step-chip';
     chip.setAttribute('role', 'status');
-    const colour = colourOf(t.block);
-    if (colour) chip.style.setProperty('--dgmo-step-colour', colour);
+    paint(chip, t.block);
     const what = doc.createElement('span');
     what.textContent = `${t.from === t.to ? 'Step' : 'Steps'} ${stepsLabel(t)}`;
     const dot = doc.createElement('span');
@@ -420,22 +465,31 @@
         done(true);
       };
       block.addEventListener('dgmo:folded', onFolded, { once: true });
-      band.dispatchEvent(
-        new MouseEvent('click', { bubbles: true, cancelable: true })
-      );
+      ourClick = true;
+      try {
+        band.dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true })
+        );
+      } finally {
+        ourClick = false;
+      }
     });
   };
 
   const go = async (link: HTMLElement, target: Target): Promise<void> => {
+    const mine = ++epoch;
     unhover();
     unpin();
     // A folded step: open what hides it, a nested fold one level a time.
     for (let i = 0; i < 4; i++) {
       const band = bandFor(target.block, target.from);
       if (!band) break;
-      if (!(await unfold(target.block, band))) break;
+      const opened = await unfold(target.block, band);
+      if (mine !== epoch) return; // the reader did something else meanwhile
+      if (!opened) break;
     }
     pinned = { link, target };
+    paint(link, target.block);
     link.dataset['dgmoStepHot'] = '';
     markDiagram(target.block);
     light(target);
@@ -461,10 +515,9 @@
 
   const markLink = (link: HTMLElement, t: Target): void => {
     targets.set(link, t);
+    paint(link, t.block);
     if (link.hasAttribute('data-dgmo-step-link')) return;
     link.setAttribute('data-dgmo-step-link', '');
-    const colour = colourOf(t.block);
-    if (colour) link.style.setProperty('--dgmo-step-colour', colour);
     const badge = doc.createElement('span');
     badge.className = 'dgmo-step-badge';
     badge.setAttribute('aria-hidden', 'true');
@@ -532,10 +585,12 @@
     if (link && hovered?.link === link) unhover();
   });
   doc.addEventListener('click', (e) => {
+    if (ourClick) return;
     const link = linkFrom(e);
     if (!link) {
       const el = e.target as Element | null;
       if (el?.closest?.('.dgmo-step-chip')) return;
+      epoch++;
       unpin();
       return;
     }
@@ -556,9 +611,12 @@
     void go(link, target);
   });
   doc.addEventListener('keydown', (e) => {
-    if ((e as KeyboardEvent).key === 'Escape' && pinned) unpin();
+    if ((e as KeyboardEvent).key !== 'Escape') return;
+    epoch++;
+    if (pinned) unpin();
   });
   globalThis.addEventListener('popstate', () => {
+    epoch++;
     if (pinned) backToText();
   });
 
@@ -573,5 +631,18 @@
       scan();
     });
   }).observe(doc.documentElement, { childList: true, subtree: true });
+  // A light/dark switch: a site toggles a class or data-theme on <html> or
+  // <body>, or the OS scheme changes under `colorMode: 'auto'`. Repaint the
+  // badges with the colour the reader now sees.
+  const repaint = (): void => nextFrame(scan);
+  const themeAttrs = {
+    attributes: true,
+    attributeFilter: ['class', 'data-theme', 'style'],
+  };
+  new MutationObserver(repaint).observe(doc.documentElement, themeAttrs);
+  if (doc.body) new MutationObserver(repaint).observe(doc.body, themeAttrs);
+  globalThis
+    .matchMedia?.('(prefers-color-scheme: dark)')
+    .addEventListener?.('change', repaint);
   scan();
 })();

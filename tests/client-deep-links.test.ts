@@ -274,6 +274,63 @@ describe('prose deep links client', () => {
     expect(scrolled.at(-1)?.id).toBe('checkout-3');
   });
 
+  it('the filled badge keeps a readable number on a dark theme, and follows a switch', async () => {
+    const b = await mount();
+    // Light: the message colour is dark, so the number on it is white.
+    fire(link('l2'), 'mouseover');
+    const light = link('l2').style.getPropertyValue('--dgmo-step-colour');
+    expect(link('l2').style.getPropertyValue('--dgmo-step-on')).toBe('#fff');
+    fire(link('l2'), 'mouseout', { relatedTarget: document.body });
+    // The page switches to a dark palette: the message text is near white.
+    b.querySelectorAll('.message-label[fill]').forEach((el) =>
+      el.setAttribute('fill', '#e6eaef')
+    );
+    fire(link('l2'), 'mouseover');
+    expect(link('l2').style.getPropertyValue('--dgmo-step-colour')).toBe(
+      '#e6eaef'
+    );
+    expect(light).not.toBe('#e6eaef');
+    expect(link('l2').style.getPropertyValue('--dgmo-step-on')).toBe('#000');
+    // A theme attribute on <html> repaints a badge nobody hovered.
+    expect(link('lr').style.getPropertyValue('--dgmo-step-colour')).toBe(light);
+    document.documentElement.setAttribute('data-theme', 'dark');
+    await settle();
+    await settle();
+    expect(link('lr').style.getPropertyValue('--dgmo-step-colour')).toBe(
+      '#e6eaef'
+    );
+    document.documentElement.removeAttribute('data-theme');
+  });
+
+  it('a later click wins over a click still waiting for its unfold', async () => {
+    const b = await mount(true);
+    fire(link('l3'), 'click'); // folded: waits for the redraw
+    fire(link('l2'), 'click'); // drawn: pins at once
+    await vi.waitFor(() => {
+      expect(document.getElementById('checkout-3')).not.toBeNull();
+    });
+    await settle();
+    expect(link('l3').hasAttribute('data-dgmo-step-hot')).toBe(false);
+    expect(scrolled.at(-1)?.id).not.toBe('checkout-3');
+    expect(b.textContent).not.toContain('Step 3');
+  });
+
+  it('Escape during an unfold cancels the light it would have made', async () => {
+    const b = await mount(true);
+    fire(link('l3'), 'click');
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
+    );
+    await vi.waitFor(() => {
+      expect(document.getElementById('checkout-3')).not.toBeNull();
+    });
+    await settle();
+    expect(b.querySelector('.dgmo-step-chip')).toBeNull();
+    expect(litIndexes()).toEqual([]);
+    expect(link('l3').hasAttribute('data-dgmo-step-hot')).toBe(false);
+    expect(scrolled.at(-1)?.id).not.toBe('checkout-3');
+  });
+
   it('a numbered message in the diagram names its link on hover', async () => {
     const b = await mount();
     const titles = [
