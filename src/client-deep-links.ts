@@ -634,7 +634,9 @@
   // A light/dark switch: a site toggles a class or data-theme on <html> or
   // <body>, or the OS scheme changes under `colorMode: 'auto'`. Repaint the
   // badges with the colour the reader now sees.
-  const repaint = (): void => nextFrame(scan);
+  const repaint = (): void => {
+    nextFrame(scan);
+  };
   const themeAttrs = {
     attributes: true,
     attributeFilter: ['class', 'data-theme', 'style'],
