@@ -497,7 +497,8 @@
     const anchor = doc.getElementById(`${target.stem}-${String(target.from)}`);
     scrollTo(
       anchor ??
-        target.block.querySelector('[data-dgmo-band-lit]') ??
+        // Both copies carry the light; the hidden one cannot scroll.
+        visibleWrapper(target.block).querySelector('[data-dgmo-band-lit]') ??
         target.block
     );
   };
@@ -525,14 +526,20 @@
     link.insertBefore(badge, link.firstChild);
   };
 
-  /** "Link: #checkout-9" on every numbered message, for an author to copy. */
+  /**
+   * "Link: #checkout-9" on every numbered message, for an author to copy.
+   * The label text (with its number) is drawn over the hit strip and takes
+   * the pointer there, so it carries the title too.
+   */
   const markDiagram = (block: HTMLElement): void => {
     const stem = stemOf(block);
     if (!stem) return;
     block
-      .querySelectorAll('.message-hit-area[data-msg-index]')
+      .querySelectorAll(
+        '.message-hit-area[data-msg-index], .message-label[data-msg-index]'
+      )
       .forEach((rect) => {
-        if (rect.querySelector('title')) return;
+        if (rect.querySelector(':scope > title')) return;
         const n = Number(rect.getAttribute('data-msg-index')) + 1;
         const title = doc.createElementNS(
           'http://www.w3.org/2000/svg',

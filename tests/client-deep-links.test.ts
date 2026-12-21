@@ -342,4 +342,30 @@ describe('prose deep links client', () => {
       'Link: #checkout-6',
     ]);
   });
+
+  it('the number drawn on a message names its link too, since it takes the pointer', async () => {
+    const b = await mount();
+    const titles = [
+      ...b.querySelectorAll('.dgmo-light .message-label > title'),
+    ].map((t) => t.textContent);
+    expect(titles).toEqual([
+      'Link: #checkout-1',
+      'Link: #checkout-2',
+      'Link: #checkout-6',
+    ]);
+  });
+
+  it('a click on a folded step scrolls to the band the reader sees, not the hidden copy', async () => {
+    const b = await mount();
+    // A dark theme: the light copy is hidden and the dark one shown.
+    b.querySelector<HTMLElement>('.dgmo-light')!.style.display = 'none';
+    b.querySelector<HTMLElement>('.dgmo-dark')!.style.display = 'block';
+    fire(link('l3'), 'click');
+    await vi.waitFor(() => {
+      expect(b.querySelector('.dgmo-step-chip')).not.toBeNull();
+    });
+    const target = scrolled.at(-1)!;
+    expect(target.hasAttribute('data-dgmo-band-lit')).toBe(true);
+    expect(target.closest('.dgmo-dark')).not.toBeNull();
+  });
 });
