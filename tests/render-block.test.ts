@@ -253,3 +253,28 @@ describe('fold markers (#1741)', () => {
     expect(html).not.toContain('interactiveFolds');
   });
 });
+
+describe('the anchor stem on the block (#3350)', () => {
+  const NUMBERED = `sequence Checkout
+autonumber on
+== Browse == collapsed
+User -browse-> Shop`;
+
+  it('a fence id on a numbered sequence diagram rides on the block, even with every step folded', async () => {
+    const { html } = await renderDgmoBlock(NUMBERED, 'id=checkout');
+    expect(html).not.toContain('dgmo-anchors');
+    expect(html).toContain('data-dgmo-anchor-stem="checkout"');
+  });
+
+  it('no stem where dgmo anchors nothing: no autonumber, no id, or an unusable id', async () => {
+    const plain = NUMBERED.replace('autonumber on\n', '');
+    for (const [source, meta] of [
+      [plain, 'id=checkout'],
+      [NUMBERED, ''],
+      [NUMBERED, 'id=1checkout'],
+    ] as const) {
+      const { html } = await renderDgmoBlock(source, meta);
+      expect(html).not.toContain('data-dgmo-anchor-stem');
+    }
+  });
+});

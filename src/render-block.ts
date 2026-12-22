@@ -127,10 +127,19 @@ export async function renderDgmoBlock(
 
   const bakeOptions = JSON.stringify(baked);
   const isReference = !!extra.dataAttributes?.['dgmo-ref'];
-  if (extra.dataAttributes) {
+  // The deep-links client finds an anchored block through dgmo's anchor
+  // layer, and dgmo draws no layer when every numbered message is folded:
+  // there is nothing to place (#3350). So the block carries its stem itself,
+  // wherever dgmo anchors it — the client reads this attribute first.
+  const anchorStem =
+    block.id !== undefined && (await anchorsMessages(source, block.id))
+      ? block.id
+      : undefined;
+  if (extra.dataAttributes || anchorStem !== undefined) {
     blockOptions.dataAttributes = {
       ...extra.dataAttributes,
       ...(isReference ? { 'dgmo-ref-opts': bakeOptions } : {}),
+      ...(anchorStem !== undefined && { 'dgmo-anchor-stem': anchorStem }),
     };
   }
 
@@ -156,6 +165,26 @@ export async function renderDgmoBlock(
       ...(opts.showCopy ? {} : { 'dgmo-fold-source': source.trim() }),
     },
   });
+}
+
+/** dgmo's rule for an anchor id, as in `deep-links.ts`. */
+const ANCHOR_ID = /^[A-Za-z][A-Za-z0-9_-]*$/;
+
+/**
+ * Whether dgmo anchors this fence's messages (#2968): a usable id on a
+ * sequence diagram that parses, with `autonumber` and at least one message —
+ * dgmo's own rule in `embed/message-anchors.ts`. Only a fence with an `id=`
+ * pays for the parser, imported as `mapData` imports its loader.
+ */
+async function anchorsMessages(source: string, id: string): Promise<boolean> {
+  if (!ANCHOR_ID.test(id)) return false;
+  const { parseSequenceDgmo } = await import('@diagrammo/dgmo/advanced');
+  const parsed = parseSequenceDgmo(source);
+  return (
+    !parsed.error &&
+    parsed.options['autonumber']?.toLowerCase() === 'on' &&
+    parsed.messages.length > 0
+  );
 }
 
 /**

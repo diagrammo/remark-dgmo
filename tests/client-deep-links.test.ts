@@ -40,6 +40,12 @@ Shop -receipt-> User`;
 // folded bands, so no band holds a step past the end (#3350).
 const ENDS_FOLDED = CHECKOUT.replace('== Finish ==', '== Finish == collapsed');
 
+// Every numbered message folded: dgmo draws no anchor layer at all (#3350).
+const ALL_FOLDED = ENDS_FOLDED.replace(
+  'autonumber on\n',
+  'autonumber on\n== Browse == collapsed\n'
+);
+
 const PROSE = `
 <p>Browse in <a id="l2" href="#checkout-2">step 2</a>,
 both in <a id="lr" href="#checkout-1-2">steps 1 to 2</a>,
@@ -63,7 +69,9 @@ async function mount(fold = false, source = CHECKOUT): Promise<HTMLElement> {
 const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
 function block(): HTMLElement {
-  return document.querySelector('.dgmo-anchors')!.parentElement!;
+  // The stem the build stamps (#3350), else the parent of dgmo's anchor layer.
+  return (document.querySelector<HTMLElement>('[data-dgmo-anchor-stem]') ??
+    document.querySelector('.dgmo-anchors')?.parentElement)!;
 }
 const link = (id: string): HTMLElement => document.getElementById(id)!;
 
@@ -156,6 +164,36 @@ describe('prose deep links client', () => {
       expect(b.querySelector('[data-dgmo-band-lit]')).toBeNull();
       expect(b.textContent).not.toContain('has step');
     }
+  });
+
+  it('every step folded: the links still badge, and hover lights the band that holds each', async () => {
+    const b = await mount(false, ALL_FOLDED);
+    expect(document.querySelector('.dgmo-anchors')).toBeNull();
+    expect(link('l2').querySelector('.dgmo-step-badge')?.textContent).toBe('2');
+    expect(link('l3').querySelector('.dgmo-step-badge')?.textContent).toBe('3');
+    fire(link('l2'), 'mouseover');
+    expect(b.querySelector('[data-dgmo-band-lit]')?.textContent).toContain(
+      'Browse (2 messages) · has step 2'
+    );
+    fire(link('l2'), 'mouseout', { relatedTarget: document.body });
+    fire(link('l3'), 'mouseover');
+    expect(b.querySelector('[data-dgmo-band-lit]')?.textContent).toContain(
+      'Payment (2 messages) · has step 3'
+    );
+    fire(link('l3'), 'mouseout', { relatedTarget: document.body });
+    expect(link('l99').querySelector('.dgmo-step-badge')).toBeNull();
+  });
+
+  it('every step folded, fold on: a click unfolds the band and lights the step', async () => {
+    const b = await mount(true, ALL_FOLDED);
+    expect(document.querySelector('.dgmo-anchors')).toBeNull();
+    expect(link('l3').querySelector('.dgmo-step-badge')?.textContent).toBe('3');
+    fire(link('l3'), 'click');
+    await vi.waitFor(() => {
+      expect(b.querySelector('.dgmo-step-chip')).not.toBeNull();
+    });
+    expect(document.getElementById('checkout-3')).not.toBeNull();
+    expect(litIndexes()).toEqual(['2']);
   });
 
   it('fold on but no fold client: a click on a folded step lights its band at once', async () => {
