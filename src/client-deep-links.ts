@@ -595,16 +595,25 @@
     const link = linkFrom(e);
     if (link && hovered?.link === link) unhover();
   });
-  doc.addEventListener('click', (e) => {
-    if (ourClick) return;
-    const link = linkFrom(e);
-    if (!link) {
+  // A click anywhere else ends the pin, in the window's capture phase so it
+  // goes first: the toolbar's picture copy and full-screen view read the
+  // drawing in the document's capture phase, and must not get the light or
+  // the " · has step N" note (#3350).
+  globalThis.addEventListener(
+    'click',
+    (e) => {
+      if (ourClick || linkFrom(e)) return;
       const el = e.target as Element | null;
       if (el?.closest?.('.dgmo-step-chip')) return;
       epoch++;
       unpin();
-      return;
-    }
+    },
+    true
+  );
+  doc.addEventListener('click', (e) => {
+    if (ourClick) return;
+    const link = linkFrom(e);
+    if (!link) return;
     const target = targetOf(link);
     if (!target) return;
     const m = e as MouseEvent;

@@ -17,6 +17,9 @@ vi.hoisted(() => {
 
 import '../src/client-fold.js';
 import '../src/client-deep-links.js';
+// The page's toolbar: its picture copy reads the drawing in the document's
+// capture phase, before any listener on the way back up.
+import '../src/client.js';
 import { renderDgmoBlock } from '../src/render-block.js';
 
 // Steps 3–4 sit in a folded section, step 5 in a folded block; 1, 2 and 6
@@ -407,5 +410,63 @@ describe('prose deep links client', () => {
     const target = scrolled.at(-1)!;
     expect(target.hasAttribute('data-dgmo-band-lit')).toBe(true);
     expect(target.closest('.dgmo-dark')).not.toBeNull();
+  });
+
+  it('a picture copied while a step is pinned has no light and no "has step" note', async () => {
+    const { html } = await renderDgmoBlock(CHECKOUT, 'id=checkout', {
+      showCopy: true,
+    });
+    document.body.innerHTML = `${html}${PROSE}`;
+    await settle();
+    const b = block();
+    const button = b.querySelector('.dgmo-copy-image')!;
+    expect(button).not.toBeNull();
+    // A browser that can put a PNG on the clipboard.
+    const pictures: string[] = [];
+    vi.stubGlobal(
+      'ClipboardItem',
+      class {
+        constructor(readonly items: Record<string, unknown>) {}
+      }
+    );
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { write: () => Promise.resolve() },
+      configurable: true,
+    });
+    const serialize = vi
+      .spyOn(XMLSerializer.prototype, 'serializeToString')
+      .mockImplementation(function (node: Node) {
+        pictures.push((node as Element).outerHTML);
+        return '<svg/>';
+      });
+    b.querySelectorAll('svg').forEach((svg) => {
+      svg.getBoundingClientRect = () =>
+        ({ width: 600, height: 300 }) as DOMRect;
+    });
+    try {
+      // Step 3 is folded in the Payment section; step 2 is drawn.
+      fire(link('l3'), 'click');
+      await vi.waitFor(() => {
+        expect(b.querySelector('.dgmo-step-chip')).not.toBeNull();
+      });
+      expect(b.textContent).toContain('has step 3');
+      fire(button, 'click');
+      await settle();
+      expect(pictures).toHaveLength(1);
+      expect(pictures[0]).toContain('Payment (2 messages)');
+      expect(pictures[0]).not.toContain('has step');
+      expect(pictures[0]).not.toContain('data-dgmo-band-lit');
+      fire(link('l2'), 'click');
+      await settle();
+      expect(litIndexes()).toEqual(['1']);
+      fire(button, 'click');
+      await settle();
+      expect(pictures).toHaveLength(2);
+      expect(pictures[1]).not.toContain('data-dgmo-lit');
+    } finally {
+      serialize.mockRestore();
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(navigator, 'clipboard');
+    }
   });
 });
