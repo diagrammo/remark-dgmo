@@ -261,7 +261,8 @@
       if (n >= next && n <= last) return band;
       next = last + 1;
     }
-    return bands[0]!.band;
+    // Every band's count is read and none holds step `n`: it is past the end.
+    return null;
   };
 
   /** The block draws step `n`, or one of its folded bands hides it. */
@@ -456,14 +457,13 @@
       return Promise.resolve(false);
     }
     return new Promise((done) => {
-      const timer = setTimeout(() => {
-        block.removeEventListener('dgmo:folded', onFolded);
-        done(false);
-      }, 4000);
-      const onFolded = (): void => {
+      const stop = (opened: boolean): void => {
         clearTimeout(timer);
-        done(true);
+        block.removeEventListener('dgmo:folded', onFolded);
+        done(opened);
       };
+      const timer = setTimeout(() => stop(false), 4000);
+      const onFolded = (): void => stop(true);
       block.addEventListener('dgmo:folded', onFolded, { once: true });
       ourClick = true;
       try {
@@ -473,6 +473,10 @@
       } finally {
         ourClick = false;
       }
+      // `client-fold.js` marks the block `data-dgmo-folding` inside the click
+      // it takes. Unmarked, nothing answered — the page does not load the fold
+      // client, or it declined this toggle — so no redraw is coming.
+      if (block.dataset['dgmoFolding'] !== 'true') stop(false);
     });
   };
 

@@ -33,6 +33,10 @@ if fails collapsed
   Shop -retry-> Bank
 Shop -receipt-> User`;
 
+// The same diagram ending in a folded section: steps 3–4 and 5–6 sit in
+// folded bands, so no band holds a step past the end (#3350).
+const ENDS_FOLDED = CHECKOUT.replace('== Finish ==', '== Finish == collapsed');
+
 const PROSE = `
 <p>Browse in <a id="l2" href="#checkout-2">step 2</a>,
 both in <a id="lr" href="#checkout-1-2">steps 1 to 2</a>,
@@ -45,8 +49,8 @@ and <a id="out" href="#top">top</a>.</p>`;
 
 const scrolled: Element[] = [];
 
-async function mount(fold = false): Promise<HTMLElement> {
-  const { html } = await renderDgmoBlock(CHECKOUT, 'id=checkout', { fold });
+async function mount(fold = false, source = CHECKOUT): Promise<HTMLElement> {
+  const { html } = await renderDgmoBlock(source, 'id=checkout', { fold });
   document.body.innerHTML = `${html}${PROSE}`;
   await settle();
   return block();
@@ -132,6 +136,42 @@ describe('prose deep links client', () => {
       await settle();
       expect(b.querySelector('.dgmo-step-chip')).toBeNull();
     }
+  });
+
+  it('a step past the end of a diagram that ends folded is left alone', async () => {
+    const b = await mount(false, ENDS_FOLDED);
+    // Step 6 is in the trailing folded section, so that section is a band.
+    expect(link('l2').querySelector('.dgmo-step-badge')?.textContent).toBe('2');
+    fire(link('l5'), 'mouseover');
+    expect(b.querySelector('[data-dgmo-band-lit]')).not.toBeNull();
+    fire(link('l5'), 'mouseout', { relatedTarget: document.body });
+    for (const id of ['l99', 'lr99']) {
+      expect(link(id).hasAttribute('data-dgmo-step-link')).toBe(false);
+      expect(link(id).querySelector('.dgmo-step-badge')).toBeNull();
+      fire(link(id), 'mouseover');
+      expect(b.hasAttribute('data-dgmo-step-lit')).toBe(false);
+      expect(b.querySelector('[data-dgmo-band-lit]')).toBeNull();
+      expect(b.textContent).not.toContain('has step');
+    }
+  });
+
+  it('fold on but no fold client: a click on a folded step lights its band at once', async () => {
+    const b = await mount(true);
+    // Nothing answers the toggle click: stop it before client-fold.js hears it.
+    b.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('[data-section-toggle]')) {
+        e.stopPropagation();
+      }
+    });
+    fire(link('l3'), 'click');
+    await vi.waitFor(
+      () => {
+        expect(b.querySelector('.dgmo-step-chip')).not.toBeNull();
+      },
+      { timeout: 1000 }
+    );
+    expect(document.getElementById('checkout-3')).toBeNull();
+    expect(b.querySelector('[data-dgmo-band-lit]')).not.toBeNull();
   });
 
   it('hover lights the message and dims the rest; leaving undoes it', async () => {
