@@ -68,18 +68,27 @@
       source: string,
       options: Record<string, unknown>
     ): Promise<{ html: string }>;
+    /** dgmo's root export: every fold is scrubbed before it is mounted (#3528). */
+    sanitizeSvgInPlace(root: Element): void;
   }
 
   let renderer: Promise<FoldRenderer> | null = null;
   const loadRenderer = (): Promise<FoldRenderer> => {
     // Cached, and dropped again on failure so a flaky network gets a second
     // try on the next click instead of a dead toggle for the rest of the visit.
-    renderer ??= (
-      import('@diagrammo/dgmo/block') as Promise<unknown> as Promise<FoldRenderer>
-    ).catch((err: unknown) => {
-      renderer = null;
-      throw err;
-    });
+    renderer ??= Promise.all([
+      import('@diagrammo/dgmo/block'),
+      import('@diagrammo/dgmo'),
+    ])
+      .then(([block, dgmo]): FoldRenderer => ({
+        foldAtLine: block.foldAtLine,
+        renderDgmoBlock: block.renderDgmoBlock,
+        sanitizeSvgInPlace: dgmo.sanitizeSvgInPlace,
+      }))
+      .catch((err: unknown) => {
+        renderer = null;
+        throw err;
+      });
     return renderer;
   };
 
@@ -199,13 +208,23 @@
       const next = r.foldAtLine(source, line, collapse);
       if (next === null) return;
       const { html } = await r.renderDgmoBlock(next, bakeOptions(block));
-      const host = block.ownerDocument.createElement('div');
+      // Parsed in a document of its own: a detached element of the page's
+      // document still loads an `<img src>` and fires its `onerror` before
+      // the sanitizer runs; a document with no browsing context does neither.
+      const owner = block.ownerDocument;
+      const host = owner.implementation
+        .createHTMLDocument('')
+        .createElement('div');
       host.innerHTML = html;
       const fresh = host.firstElementChild;
       if (!fresh) return;
+      // The whole wrapper, since every child of it is mounted (#3528).
+      r.sanitizeSvgInPlace(fresh);
       // The inner markup only: the block element keeps its own attributes, so
       // a reference stays a reference and this block stays foldable.
-      block.innerHTML = fresh.innerHTML;
+      block.replaceChildren(
+        ...Array.from(fresh.childNodes, (n) => owner.importNode(n, true))
+      );
       block.dataset['dgmoFoldSource'] = next;
       drawn.set(block, block.querySelector('svg'));
       markToggles(block.parentNode ?? block);

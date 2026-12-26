@@ -35,7 +35,17 @@
     dispatchEvent?: (event: Event) => boolean;
   };
 
-  g.__dgmoReferenceRenderer = () => import('@diagrammo/dgmo/block');
+  // The sanitizer travels with the renderer (diagrammo/diagrammo#3528): the
+  // base client may not name the render package, so this is the only module
+  // that can hand it over, and a renderer without it is never mounted.
+  g.__dgmoReferenceRenderer = () =>
+    Promise.all([
+      import('@diagrammo/dgmo/block'),
+      import('@diagrammo/dgmo'),
+    ]).then(([block, dgmo]) => ({
+      renderDgmoBlock: block.renderDgmoBlock,
+      sanitizeSvgInPlace: dgmo.sanitizeSvgInPlace,
+    }));
 
   // The base client has almost certainly already made its pass and found no
   // renderer. Tell it to look again, so a diagram that moved is swapped on this

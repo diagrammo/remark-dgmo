@@ -82,6 +82,15 @@ export interface RendererLike {
     source: string,
     options?: Record<string, unknown>
   ) => Promise<{ html: string }>;
+  /**
+   * dgmo's `sanitizeSvgInPlace`, which `client-render.js` hands over beside the
+   * renderer (diagrammo/diagrammo#3528). 🔴 A renderer without it is never
+   * mounted: the block is labelled as updated instead, because a re-render is
+   * markup arriving after the build, from a diagram whose owner is not the
+   * site's, and renderer escaping alone is not a barrier worth a stored script
+   * on someone else's origin.
+   */
+  sanitizeSvgInPlace?: (root: Element) => void;
 }
 
 /**
@@ -316,6 +325,12 @@ async function swapOrMark(
     return;
   }
 
+  const sanitize = renderer.sanitizeSvgInPlace;
+  if (typeof sanitize !== 'function') {
+    markUpdated(el, id, ctx); // no sanitizer, no mount (#3528)
+    return;
+  }
+
   try {
     const opts = readBakeOptions(el);
     const { html } = await renderer.renderDgmoBlock(source, opts);
@@ -324,7 +339,12 @@ async function swapOrMark(
       markUpdated(el, id, ctx);
       return;
     }
-    el.innerHTML = next.innerHTML;
+    // The whole wrapper, not only its `<svg>`s: everything below is moved into
+    // the live block, so everything below is scrubbed first.
+    sanitize(next);
+    el.replaceChildren(
+      ...Array.from(next.childNodes, (n) => ctx.doc.importNode(n, true))
+    );
     el.dataset['dgmoRefRefreshed'] = 'true';
   } catch {
     markUpdated(el, id, ctx);
@@ -346,8 +366,14 @@ function readBakeOptions(el: HTMLElement): Record<string, unknown> {
   }
 }
 
+/**
+ * Parsed in a document of its own, never the page's: a detached element of the
+ * live document still fetches an `<img src>` and fires its `onerror` before any
+ * sanitizer has run. A document with no browsing context loads and runs
+ * nothing (#3528).
+ */
 function parseWrapper(html: string, doc: Document): HTMLElement | null {
-  const host = doc.createElement('div');
+  const host = doc.implementation.createHTMLDocument('').createElement('div');
   host.innerHTML = html;
   return host.firstElementChild as HTMLElement | null;
 }

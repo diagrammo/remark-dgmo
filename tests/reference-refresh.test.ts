@@ -9,6 +9,7 @@
 
 // @vitest-environment jsdom
 
+import { sanitizeSvgInPlace } from '@diagrammo/dgmo';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -56,6 +57,7 @@ const renderer = (html: string): (() => Promise<RendererLike>) => {
   return () =>
     Promise.resolve({
       renderDgmoBlock: () => Promise.resolve({ html }),
+      sanitizeSvgInPlace,
     });
 };
 
@@ -195,6 +197,7 @@ describe('when the diagram has moved', () => {
               html: '<figure><svg viewBox="0 0 100 50"></svg></figure>',
             });
           },
+          sanitizeSvgInPlace,
         }),
     });
 
@@ -398,6 +401,7 @@ describe('the renderer is opt-in, and the default bundle cannot reach it', () =>
           Promise.resolve({
             html: '<figure><svg viewBox="0 0 100 50"><title>fresh</title></svg></figure>',
           }),
+        sanitizeSvgInPlace,
       })
     );
     const el = block({
@@ -528,5 +532,60 @@ describe('the default fetch, called the way a browser demands', () => {
     // nothing at all, which is indistinguishable from "nothing had changed".
     expect(el.dataset['dgmoRefStale']).toBe('true');
     vi.unstubAllGlobals();
+  });
+});
+
+describe('a re-render is sanitized before it is mounted (#3528)', () => {
+  // What a renderer escaping bug would hand back: a handler on the <svg>, a
+  // script inside it, a javascript: link, and a handler BESIDE the drawing.
+  const HOSTILE =
+    '<figure><svg viewBox="0 0 100 50" onload="globalThis.__pwned=1">' +
+    '<title>fresh</title><script>globalThis.__pwned=1</script>' +
+    '<a href="javascript:globalThis.__pwned=1"><text>x</text></a></svg>' +
+    '<img src="x" onerror="globalThis.__pwned=1"></figure>';
+
+  const moved = () =>
+    block({
+      'data-dgmo-ref': ID,
+      'data-dgmo-ref-updated': '100',
+      'data-dgmo-ref-version': '0.56.0',
+    });
+
+  it('strips scripts, handlers and javascript: links from what it swaps in', async () => {
+    const el = moved();
+
+    await refreshCloudReferences({
+      fetchImpl: source({ updatedAt: 300 }),
+      schedule: now,
+      loadRenderer: renderer(HOSTILE),
+    });
+
+    expect(el.dataset['dgmoRefRefreshed']).toBe('true');
+    expect(el.querySelector('title')?.textContent).toBe('fresh');
+    expect(el.querySelector('script')).toBeNull();
+    expect(el.querySelector('a')?.hasAttribute('href')).toBe(false);
+    for (const node of Array.from(el.querySelectorAll('*'))) {
+      const handlers = node.getAttributeNames().filter((a) => /^on/i.test(a));
+      expect(handlers).toEqual([]);
+    }
+    expect(el.innerHTML).not.toContain('__pwned');
+    expect((globalThis as { __pwned?: unknown }).__pwned).toBeUndefined();
+  });
+
+  it('never mounts a render whose renderer brought no sanitizer', async () => {
+    const el = moved();
+
+    await refreshCloudReferences({
+      fetchImpl: source({ updatedAt: 300 }),
+      schedule: now,
+      loadRenderer: () =>
+        Promise.resolve({
+          renderDgmoBlock: () => Promise.resolve({ html: HOSTILE }),
+        }),
+    });
+
+    expect(el.dataset['dgmoRefRefreshed']).toBeUndefined();
+    expect(el.querySelector('.dgmo-updated')).not.toBeNull();
+    expect(el.innerHTML).not.toContain('__pwned');
   });
 });

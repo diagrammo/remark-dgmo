@@ -14,6 +14,7 @@ Framework-agnostic core that renders ` ```dgmo ` fences at build time. Published
 - `@diagrammo/dgmo/countdown`, `@diagrammo/dgmo/clock` — `startCountdowns` / `startClocks` in `client.ts`
 - `@diagrammo/dgmo/advanced` — `loadMapData`, reached by a **dynamic** import inside `render-block.ts` and nowhere else
 - root `normalizeSvgForEmbed`, re-exported as `normalizeSvg`
+- root `sanitizeSvgInPlace` — by dynamic import, beside `/block`, in the two client entries that mount a render in the page: `client-render.ts` hands it to `reference-refresh.ts` on the renderer it registers, and `client-fold.ts` loads it with `foldAtLine` (diagrammo/diagrammo#3528). 🔴 **Every render mounted in a reader's browser is parsed into a document of its own, sanitized as a whole wrapper, then moved in** — never `innerHTML` into the page — and a refresh whose renderer brought no sanitizer is labelled updated, not mounted. `tests/client-fold-sanitize.test.ts`, `tests/client-render.test.ts` and the `#3528` block in `tests/reference-refresh.test.ts` fail if either call goes
 
 🔴 **A new subpath import moves the peer floor.** Bump it here, then bump the same range on all five wrappers and their devDeps — a stale wrapper installs an older dgmo and dies at module-resolution time in a consumer's build, not in ours.
 
