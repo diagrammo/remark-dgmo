@@ -27,14 +27,6 @@
  * otherwise the module-level auto-init below throws during server render.
  */
 
-// Lean, zero-import ~1 KB ticker for the `countdown` chart type — the only
-// dynamic dgmo chart. Its own subpath so this client bundle never pulls the
-// render pipeline. Lights up all five remark host wrappers (Astro, Docusaurus,
-// Fumadocs, Nextra, VitePress) — they all call bindDgmo().
-import { startCountdowns } from '@diagrammo/dgmo/countdown';
-// Same deal for the `clock` chart type — a sibling ~1 KB 1s ticker on its own
-// subpath. Updates the baked `data-dgmo-clock` analog/digital world-clock rows.
-import { startClocks } from '@diagrammo/dgmo/clock';
 // Copy-as-image — zero-import, shared with the auto script and Obsidian.
 import {
   canCopyDiagramImage,
@@ -55,6 +47,27 @@ function isInteractiveBrowser(): boolean {
     typeof MutationObserver !== 'undefined' &&
     typeof requestAnimationFrame !== 'undefined'
   );
+}
+
+// The `countdown` and `clock` tickers are loaded on demand, only on a page
+// that has one (diagrammo/diagrammo#3585). Imported statically they were about
+// 22 KB raw, 8.7 KB gzip, of every page's client script, measured on
+// esbuild's bundle of dist/client.js against dgmo 0.106.0, before either
+// ticker's own no-node check could run. Their own subpaths, so this bundle
+// never pulls the render pipeline. `bindDgmo()` runs again on an SPA route
+// change, so a page swapped in with a ticker is checked then.
+function startTickers(): void {
+  if (document.querySelector('[data-dgmo-countdown]')) {
+    void import('@diagrammo/dgmo/countdown')
+      .then((m) => m.startCountdowns())
+      // A chunk that fails to load leaves the baked values in place.
+      .catch(() => {});
+  }
+  if (document.querySelector('[data-dgmo-clock]')) {
+    void import('@diagrammo/dgmo/clock')
+      .then((m) => m.startClocks())
+      .catch(() => {});
+  }
 }
 
 export function bindDgmo(): void {
@@ -108,13 +121,10 @@ export function bindDgmo(): void {
   tightenViewBoxes();
 
   // Seed the dynamic chart types (countdown, clock) and register their 1s
-  // tickers (idempotent; no-op when none are on the page). Both call
-  // `window.setInterval`, so gate on it: a partial DOM can clear the
-  // interactive-browser guard above yet still lack timers (some SSG runtimes).
-  if (typeof window.setInterval === 'function') {
-    startCountdowns();
-    startClocks();
-  }
+  // tickers (idempotent in dgmo). Both call `window.setInterval`, so gate on
+  // it: a partial DOM can clear the interactive-browser guard above yet still
+  // lack timers (some SSG runtimes).
+  if (typeof window.setInterval === 'function') startTickers();
 
   // Color-mode toggles flip which dual-render wrapper is `display: none`.
   // The wrapper that was hidden at load couldn't be measured (getBBox
