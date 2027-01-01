@@ -20,7 +20,7 @@ function tree(value: string, meta: string | null = null): Root {
   return {
     type: 'root',
     children: [{ type: 'code', lang: 'dgmo', meta, value }],
-  } as Root;
+  };
 }
 
 const html = (t: Root) => (t.children[0] as unknown as { value: string }).value;
@@ -239,7 +239,7 @@ describe('when the reference cannot be resolved', () => {
           },
         },
       ],
-    } as Root;
+    };
 
     await expect(
       remarkDgmo({

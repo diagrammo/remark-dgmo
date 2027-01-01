@@ -462,7 +462,8 @@ describe('the default scheduler', () => {
     await refreshCloudReferences({ fetchImpl: source() });
 
     expect(idle).toHaveBeenCalledTimes(1);
-    expect(idle.mock.calls[0][1]).toEqual({ timeout: expect.any(Number) });
+    const anyNumber: unknown = expect.any(Number);
+    expect(idle.mock.calls[0][1]).toEqual({ timeout: anyNumber });
     vi.unstubAllGlobals();
   });
 

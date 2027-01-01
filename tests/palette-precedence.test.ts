@@ -11,7 +11,7 @@ const WITH_LINE = `palette nord
 ${BARE}`;
 
 // Each palette's light-mode text colour, which the drawn labels use.
-const ink = (id: string) => getPalette(id)!.light.text.toLowerCase();
+const ink = (id: string) => getPalette(id).light.text.toLowerCase();
 
 function drawnIn(html: string, id: string): boolean {
   return html.toLowerCase().includes(ink(id));
@@ -60,12 +60,12 @@ describe('palette precedence: fence › file › plugin option', () => {
     );
     const m = html.match(/data-dgmo-ref-opts="([^"]*)"/);
     expect(m).not.toBeNull();
-    const opts = JSON.parse(
+    const opts: unknown = JSON.parse(
       m![1].replace(/&quot;/g, '"').replace(/&amp;/g, '&')
     );
-    expect(opts.paletteOverride).toBe('catppuccin');
+    expect(opts).toHaveProperty('paletteOverride', 'catppuccin');
     // `palette` carries the fence value too, for a dgmo older than
     // `paletteOverride` (below 0.91.0, still inside the peer range).
-    expect(opts.palette).toBe('catppuccin');
+    expect(opts).toHaveProperty('palette', 'catppuccin');
   });
 });

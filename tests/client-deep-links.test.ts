@@ -328,7 +328,7 @@ describe('prose deep links client', () => {
     expect(lit.every((el) => el.hasAttribute('data-section-toggle'))).toBe(
       true
     );
-    expect(lit[0]!.textContent).toContain('Payment (2 messages) · has step 3');
+    expect(lit[0].textContent).toContain('Payment (2 messages) · has step 3');
     fire(link('l3'), 'mouseout', { relatedTarget: document.body });
     expect(b.querySelector('[data-dgmo-band-lit]')).toBeNull();
     expect(b.textContent).not.toContain('has step');
@@ -340,7 +340,7 @@ describe('prose deep links client', () => {
     const lit = [...b.querySelectorAll('[data-dgmo-band-lit]')];
     expect(lit.length).toBeGreaterThan(0);
     expect(lit.every((el) => el.hasAttribute('data-block-toggle'))).toBe(true);
-    expect(lit[0]!.textContent).toContain('has step 5');
+    expect(lit[0].textContent).toContain('has step 5');
   });
 
   it('a click on a folded message unfolds what hides it, then lights it', async () => {

@@ -221,7 +221,7 @@ describe('fold markers (#1741)', () => {
       undefined,
       { dataAttributes: { 'dgmo-ref': 'abc' } }
     );
-    const raw = /data-dgmo-ref-opts="([^"]*)"/.exec(html)![1]!;
+    const raw = /data-dgmo-ref-opts="([^"]*)"/.exec(html)![1];
     const opts = JSON.parse(raw.replace(/&quot;/g, '"')) as {
       interactiveFolds?: boolean;
     };

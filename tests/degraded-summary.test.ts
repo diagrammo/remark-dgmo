@@ -116,14 +116,17 @@ describe('what the plugin records', () => {
     return {
       type: 'root',
       children: [{ type: 'code', lang: 'dgmo', meta: null, value }],
-    } as Root;
+    };
   }
 
   function memFs(seed: Record<string, string> = {}): ReferenceCacheFs {
     const files = new Map(Object.entries(seed));
     return {
-      read: async (p: string) => files.get(p) ?? null,
-      write: async (p: string, v: string) => void files.set(p, v),
+      read: (p: string) => Promise.resolve(files.get(p) ?? null),
+      write: (p: string, v: string) => {
+        files.set(p, v);
+        return Promise.resolve();
+      },
     };
   }
 
@@ -142,7 +145,7 @@ describe('what the plugin records', () => {
         enabled: true,
         fetchImpl: vi.fn(() =>
           Promise.resolve(new Response('{}', { status: 410 }))
-        ) as unknown as typeof fetch,
+        ),
         fs: memFs({ [`.dgmo/references/${ID}.json`]: cache }),
       },
     })(tree(`live-link ${ID}`));
@@ -172,7 +175,7 @@ describe('what the plugin records', () => {
               { status: 200 }
             )
           )
-        ) as unknown as typeof fetch,
+        ),
         fs: memFs(),
       },
     })(tree(`live-link ${ID}`));

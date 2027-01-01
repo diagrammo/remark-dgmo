@@ -41,7 +41,7 @@ const cached = (over: Partial<Record<string, unknown>> = {}) =>
     dgmoVersion: '0.56.0',
     updatedAt: 111,
     ...over,
-  } as never);
+  });
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -196,7 +196,7 @@ describe('the build fails when nothing can answer', () => {
 });
 
 describe('defaults', () => {
-  it('AC17: live links resolve unless a site turns them off', async () => {
+  it('AC17: live links resolve unless a site turns them off', () => {
     expect(resolveReferenceOptions().enabled).toBe(true);
   });
 

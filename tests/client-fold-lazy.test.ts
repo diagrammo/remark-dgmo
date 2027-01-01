@@ -100,7 +100,7 @@ describe('client.js names no fold code', () => {
   };
   walk('client.ts');
   const specifiers = [...graph.values()].flatMap((c) =>
-    [...c.matchAll(/(?:from|import\()\s*'([^']+)'/g)].map((m) => m[1]!)
+    [...c.matchAll(/(?:from|import\()\s*'([^']+)'/g)].map((m) => m[1])
   );
 
   it('reaches no fold module', () => {

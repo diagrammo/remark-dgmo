@@ -61,7 +61,7 @@ export default function remarkDgmo(options: RemarkDgmoOptions = {}) {
         loc,
         options
       );
-      targets.push({ parent: parent as Parent, index, payload });
+      targets.push({ parent: parent, index, payload });
     });
     if (targets.length === 0) return;
 
@@ -155,7 +155,7 @@ export default function remarkDgmo(options: RemarkDgmoOptions = {}) {
       const replacement = options.mdx
         ? htmlToMdxJsxNode(rendered[i].html)
         : ({ type: 'html', value: rendered[i].html } as Html);
-      t.parent.children[t.index] = replacement as unknown as Html;
+      t.parent.children[t.index] = replacement;
     }
   };
 }

@@ -178,7 +178,7 @@
     let rgb: number[] | undefined;
     const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c);
     if (hex) {
-      const h = hex[1]!;
+      const h = hex[1];
       const full = h.length === 3 ? [...h].map((d) => d + d).join('') : h;
       rgb = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
     } else {
@@ -256,7 +256,7 @@
       const count = /(\d+) messages?\b/.exec(
         band.getAttribute('aria-label') ?? band.textContent ?? ''
       );
-      if (!count) return bands[0]!.band;
+      if (!count) return bands[0].band;
       const last = next + Number(count[1]) - 1;
       if (n >= next && n <= last) return band;
       next = last + 1;
@@ -583,7 +583,7 @@
   doc.addEventListener('mouseout', (e) => {
     const link = linkFrom(e);
     if (!link || hovered?.link !== link) return;
-    const to = (e as MouseEvent).relatedTarget as Node | null;
+    const to = e.relatedTarget as Node | null;
     if (to && link.contains(to)) return;
     unhover();
   });
@@ -631,7 +631,7 @@
     void go(link, target);
   });
   doc.addEventListener('keydown', (e) => {
-    if ((e as KeyboardEvent).key !== 'Escape') return;
+    if (e.key !== 'Escape') return;
     epoch++;
     if (pinned) unpin();
   });

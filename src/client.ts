@@ -101,18 +101,12 @@ export function bindDgmo(): void {
     // keeps it open.
     document.addEventListener(
       'mouseout',
-      (e) =>
-        collapseIdleSourcePanels(
-          (e as MouseEvent).relatedTarget as Node | null
-        ),
+      (e) => collapseIdleSourcePanels(e.relatedTarget as Node | null),
       true
     );
     document.addEventListener(
       'focusout',
-      (e) =>
-        collapseIdleSourcePanels(
-          (e as FocusEvent).relatedTarget as Node | null
-        ),
+      (e) => collapseIdleSourcePanels(e.relatedTarget as Node | null),
       true
     );
     clickHandlerBound = true;
@@ -203,7 +197,7 @@ function collapseIdleSourcePanels(movedTo: Node | null): void {
 async function handleToolbarBtnClick(e: Event): Promise<void> {
   const target = e.target as Element | null;
   if (!target || typeof target.closest !== 'function') return;
-  const btn = target.closest('.dgmo-toolbar-btn') as HTMLElement | null;
+  const btn = target.closest<HTMLElement>('.dgmo-toolbar-btn');
   if (!btn) return;
 
   // The showcase toolbar IS the <summary> of a <details> disclosure, so a
@@ -339,7 +333,7 @@ function openDgmoLightbox(fromButton: Element): void {
     if (window.getComputedStyle(w).display === 'none') continue;
     const found = w.querySelector('svg');
     if (found) {
-      svg = found as SVGSVGElement;
+      svg = found;
       bg = w.getAttribute('data-dgmo-bg');
       break;
     }
@@ -387,7 +381,7 @@ function tightenViewBoxes(): void {
   const WRAPPER_SELECTORS = '.dgmo-light, .dgmo-dark, .dgmo-svg';
   document.querySelectorAll(WRAPPER_SELECTORS).forEach((node) => {
     const wrapper = node as HTMLElement;
-    const svg = wrapper.querySelector('svg') as SVGSVGElement | null;
+    const svg = wrapper.querySelector('svg');
     if (!svg) return;
 
     // `getBBox()` returns 0,0,0,0 on elements whose ancestor is `display: none`.

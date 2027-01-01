@@ -66,7 +66,10 @@ describe('fold in the page', () => {
     await mount();
     const el = block();
     expect(el).not.toBeNull();
-    expect(JSON.parse(el.dataset['dgmoFoldOpts']!).colorMode).toBe('auto');
+    expect(JSON.parse(el.dataset['dgmoFoldOpts']!)).toHaveProperty(
+      'colorMode',
+      'auto'
+    );
     expect(el.dataset['dgmoFoldSource']).toBe(MINDMAP);
     expect(shipIn('dgmo-light').getAttribute('aria-expanded')).toBe('false');
     expect(shipIn('dgmo-light').getAttribute('tabindex')).toBe('0');
